@@ -120,9 +120,40 @@ echo "=== sleep watcher start $(date)" > "$SLEEPLOG"
 sleepwatch >> "$SLEEPLOG" 2>&1 &
 WATCHPID=$!
 
+# --- Select+Start quits (the spruceOS convention). m8c's own Select+B combo does not fire
+# on spruceOS (the Brick's B reports as BTN_A), so watch the raw buttons ourselves.
+PAD=/dev/input/event3
+# Same form as spruceOS's own watchdogs: spruce's getevent prints "... key 1 <code> <0|1>"
+# and exits by itself when this script (-pid $$) ends. 314 = BTN_SELECT, 315 = BTN_START.
+quitwatch() {
+    sel=0; sta=0
+    echo "$(date '+%T') quit watcher start, m8c pid $1" >> "$APPDIR/quit.txt"
+    getevent -pid $$ "$PAD" 2>>"$APPDIR/quit.txt" | while read -r line; do
+        case "$line" in
+            *"key 1 314 1"*) sel=1 ;;
+            *"key 1 314 0"*) sel=0 ;;
+            *"key 1 315 1"*) sta=1 ;;
+            *"key 1 315 0"*) sta=0 ;;
+            *) continue ;;
+        esac
+        if [ "$sel" = 1 ] && [ "$sta" = 1 ]; then
+            echo "$(date '+%T') Select+Start: quitting m8c" >> "$APPDIR/quit.txt"
+            kill "$1" 2>/dev/null
+            sleep 1
+            kill -9 "$1" 2>/dev/null
+            break
+        fi
+    done
+}
+
 echo "--- starting m8c"
-"$APPDIR/m8c-bin"
+"$APPDIR/m8c-bin" &
+M8PID=$!
+quitwatch "$M8PID" &
+QUITPID=$!
+wait "$M8PID"
 RESULT=$?
+kill $QUITPID 2>/dev/null
 kill $WATCHPID 2>/dev/null
 echo "--- m8c exited with status $RESULT"
 echo "--- dmesg tail"

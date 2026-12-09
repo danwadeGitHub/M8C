@@ -7,5 +7,6 @@ as the first commit. spruceOS keeps apps in `/mnt/SDCARD/App/<Name>/`, so the fo
 
 Install: copy `App/M8C` to `SD:/App/M8C`, then open it from the spruceOS Apps menu.
 Plug the Teensy into the Brick's top USB-C port.
+Select+Start quits back to the spruceOS menu.
 
 Licenses for the bundled pieces are in `App/M8C/LICENSE-*`.
